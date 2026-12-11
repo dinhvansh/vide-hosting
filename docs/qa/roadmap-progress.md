@@ -7,13 +7,13 @@ Updated: 2026-12-11. This ledger distinguishes code, local tests, CI, staging an
 | CORE-01 | Partial | Baseline report, local QA and dependency remediation complete. CI run `48800565279` on `ff55cdd` passed all four jobs. Real Dokploy version/capability matrix is blocked because the current VPS runs FakeProvider and no Dokploy container. |
 | SEC-01 | Partial | Draft threat model, ADR 0002 and bounded local container PoC committed. Security/architecture review and an isolated Dokploy build/runtime compatibility PoC remain. |
 | SEC-02 | Audit finding | Read-only direct-origin probe demonstrated Cloudflare bypass on the shared VPS. Remediation depends on SEC-01 topology and must preserve unrelated live apps; admin MFA/revoke and private-management evidence remain. |
-| SEC-03 | Not started | Depends on SEC-01 isolation choice; needs hostile two-tenant build/runtime/network/database tests and actual resource ceilings. |
+| SEC-03 | Partial | Existing API quota/ownership/resource reservation tests plus local socket-free container PoC pass. Hostile two-tenant build/runtime/network/database tests and actual provider ceilings remain. |
 | OPS-01 | Partial | Added checksum-producing production backup command and restore/incident runbook; local dump/checksum smoke passed. Off-site encryption, isolated restore application health and alert drill still require staging. |
-| DEP-01 | Not started | Needs real Dokploy staging, version/API contract matrix and five framework fixtures after isolation controls. |
-| INF-01 | Not started | Needs two workload nodes, routing/TLS and lifecycle/reconciliation fault tests. |
+| DEP-01 | Partial | Mock HTTP contract matrix covers Dokploy adapter mapping, polling, errors, cleanup, logs and metrics; real Dokploy staging and five fixtures remain. |
+| INF-01 | Partial | NodeScheduler and reconciliation tests cover reservation, drain, no-capacity and stale jobs; two workload nodes, routing/TLS and lifecycle fault tests remain. |
 | SEC-04 | Partial | CI now includes a pinned Trivy High/Critical source/lockfile scan. Release gate still needs image/runtime scan, SEC-02/03, OPS-01, DEP-01 evidence and signed residual risk. |
-| UX-01 | Not started | Needs real deployment feedback and browser E2E for VI/EN onboarding and MCP setup. |
-| BILL-01 | Not started | Needs approved pricing/quota policy and SePay sandbox/production verification after infrastructure gates. |
+| UX-01 | Partial | Local browser VI/EN, signup/login/logout, dashboard/admin and MCP setup/write/revoke smoke passed; real deployment feedback and full onboarding remain. |
+| BILL-01 | Partial | Billing and entitlement source/tests exist; live SePay callback authenticity/replay, approved pricing and lifecycle evidence remain. |
 | ENT-01–04 | Not started | Need Product Owner design partner, org/RBAC/SSO/governance decisions and phased migration/tests. |
 | SCALE-01 | Not started | Conditional on measured demand and G3/G5; no scale trigger evidenced. |
 | PROVIDER-02 | Not started | Optional only after an approved ADR identifies an actual Dokploy gap. |
