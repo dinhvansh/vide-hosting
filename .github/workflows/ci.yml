@@ -33,6 +33,12 @@ jobs:
       - run: docker build --build-arg NEXT_PUBLIC_API_URL=/api/v1 -t vive-frontend ./frontend
       - run: docker build -t vive-mcp ./mcp
       - run: docker compose config --quiet
+      - name: Scan tracked source and lockfiles
+        run: >-
+          docker run --rm
+          -v "$PWD:/repo:ro"
+          aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+          fs --scanners vuln,secret --severity HIGH,CRITICAL --exit-code 1 --no-progress /repo
       - run: docker run --rm -v "$PWD/Caddyfile.production:/etc/caddy/Caddyfile:ro" caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
       - run: docker compose -f docker-compose.production.yml config --quiet
         env:

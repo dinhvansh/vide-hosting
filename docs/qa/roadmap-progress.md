@@ -8,10 +8,10 @@ Updated: 2026-12-11. This ledger distinguishes code, local tests, CI, staging an
 | SEC-01 | Partial | Draft threat model, ADR 0002 and bounded local container PoC committed. Security/architecture review and an isolated Dokploy build/runtime compatibility PoC remain. |
 | SEC-02 | Audit finding | Read-only direct-origin probe demonstrated Cloudflare bypass on the shared VPS. Remediation depends on SEC-01 topology and must preserve unrelated live apps; admin MFA/revoke and private-management evidence remain. |
 | SEC-03 | Not started | Depends on SEC-01 isolation choice; needs hostile two-tenant build/runtime/network/database tests and actual resource ceilings. |
-| OPS-01 | Not started | Needs off-site encrypted backup, isolated restore drill, metrics/alerts and incident runbook after topology is chosen. |
+| OPS-01 | Partial | Added checksum-producing production backup command and restore/incident runbook; local dump/checksum smoke passed. Off-site encryption, isolated restore application health and alert drill still require staging. |
 | DEP-01 | Not started | Needs real Dokploy staging, version/API contract matrix and five framework fixtures after isolation controls. |
 | INF-01 | Not started | Needs two workload nodes, routing/TLS and lifecycle/reconciliation fault tests. |
-| SEC-04 | Not started | Aggregates SEC-02/03, OPS-01 and DEP-01 evidence; no G1/G2 sign-off yet. |
+| SEC-04 | Partial | CI now includes a pinned Trivy High/Critical source/lockfile scan. Release gate still needs image/runtime scan, SEC-02/03, OPS-01, DEP-01 evidence and signed residual risk. |
 | UX-01 | Not started | Needs real deployment feedback and browser E2E for VI/EN onboarding and MCP setup. |
 | BILL-01 | Not started | Needs approved pricing/quota policy and SePay sandbox/production verification after infrastructure gates. |
 | ENT-01–04 | Not started | Need Product Owner design partner, org/RBAC/SSO/governance decisions and phased migration/tests. |
@@ -23,7 +23,7 @@ Updated: 2026-12-11. This ledger distinguishes code, local tests, CI, staging an
 | Gate | State | Missing evidence |
 | --- | --- | --- |
 | G0 | Partial | Real provider capability/version matrix and final clean CI on any new documentation commits. Local FakeProvider journey and current branch CI are green. |
-| G1 | Blocked | Isolation and two-tenant adversarial tests, edge/origin policy, restore drill, remediation and reviewed risk sign-off. |
+| G1 | Blocked | Isolation and two-tenant adversarial tests, edge/origin remediation, isolated restore drill, alert drill and reviewed risk sign-off. |
 | G2 | Blocked | Five real fixture deployments, two-node routing and lifecycle/fault/benchmark evidence. |
 | G3 | Blocked | Approved pricing, SePay proof, support/AUP/retention and demonstrated public isolation scope. |
 | G4 | Blocked | Organization/SSO/catalog/offboarding migration and tests. |
