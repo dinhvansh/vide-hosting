@@ -2,6 +2,8 @@
 
 Status: local implementation and procedure; restore and alert drills require a dedicated staging environment. No production restore was run.
 
+Local drill on 2026-12-11: dumped the disposable `vive-qa` PostgreSQL database, copied the custom-format dump into a separate PostgreSQL 17 container with `--network none`, restored into a new empty database and queried 15 migration records and 9 users. The container and temporary dump were removed. This proves the local control-plane dump is structurally restorable; it does not prove application readiness, tenant data recovery, off-site storage or production RPO/RTO.
+
 ## Backup artifact
 
 The production Compose `backup-postgres` maintenance service creates a PostgreSQL custom-format dump and a same-basename `.sha256` file with mode `0600` under the host `backups/` directory. The checksum is generated inside the backup container before it exits. Keep this directory outside the public web root, encrypt it at rest, copy it to separate off-site storage with separate credentials, and retain only according to the approved policy.
