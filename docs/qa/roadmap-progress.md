@@ -1,0 +1,33 @@
+# Vive Host Roadmap V2 — execution ledger
+
+Updated: 2026-12-11. This ledger distinguishes code, local tests, CI, staging and release gates. Source roadmap: `docs/VIVE-HOST-ROADMAP-V2.md`. A task is not complete because its design exists or CI is green; its own acceptance evidence must also exist. No production rollout has been authorized or performed from this branch.
+
+| Task | Status | Evidence / next gate |
+| --- | --- | --- |
+| CORE-01 | Partial | Baseline report, local QA and dependency remediation complete. CI run `48800565279` on `ff55cdd` passed all four jobs. Real Dokploy version/capability matrix is blocked because the current VPS runs FakeProvider and no Dokploy container. |
+| SEC-01 | Partial | Draft threat model, ADR 0002 and bounded local container PoC committed. Security/architecture review and an isolated Dokploy build/runtime compatibility PoC remain. |
+| SEC-02 | Audit finding | Read-only direct-origin probe demonstrated Cloudflare bypass on the shared VPS. Remediation depends on SEC-01 topology and must preserve unrelated live apps; admin MFA/revoke and private-management evidence remain. |
+| SEC-03 | Not started | Depends on SEC-01 isolation choice; needs hostile two-tenant build/runtime/network/database tests and actual resource ceilings. |
+| OPS-01 | Not started | Needs off-site encrypted backup, isolated restore drill, metrics/alerts and incident runbook after topology is chosen. |
+| DEP-01 | Not started | Needs real Dokploy staging, version/API contract matrix and five framework fixtures after isolation controls. |
+| INF-01 | Not started | Needs two workload nodes, routing/TLS and lifecycle/reconciliation fault tests. |
+| SEC-04 | Not started | Aggregates SEC-02/03, OPS-01 and DEP-01 evidence; no G1/G2 sign-off yet. |
+| UX-01 | Not started | Needs real deployment feedback and browser E2E for VI/EN onboarding and MCP setup. |
+| BILL-01 | Not started | Needs approved pricing/quota policy and SePay sandbox/production verification after infrastructure gates. |
+| ENT-01–04 | Not started | Need Product Owner design partner, org/RBAC/SSO/governance decisions and phased migration/tests. |
+| SCALE-01 | Not started | Conditional on measured demand and G3/G5; no scale trigger evidenced. |
+| PROVIDER-02 | Not started | Optional only after an approved ADR identifies an actual Dokploy gap. |
+
+## Gate state
+
+| Gate | State | Missing evidence |
+| --- | --- | --- |
+| G0 | Partial | Real provider capability/version matrix and final clean CI on any new documentation commits. Local FakeProvider journey and current branch CI are green. |
+| G1 | Blocked | Isolation and two-tenant adversarial tests, edge/origin policy, restore drill, remediation and reviewed risk sign-off. |
+| G2 | Blocked | Five real fixture deployments, two-node routing and lifecycle/fault/benchmark evidence. |
+| G3 | Blocked | Approved pricing, SePay proof, support/AUP/retention and demonstrated public isolation scope. |
+| G4 | Blocked | Organization/SSO/catalog/offboarding migration and tests. |
+| G5 | Blocked | Immutable artifacts, approval enforcement, security scan, enterprise pilot sign-off. |
+| G6 | Not applicable yet | Business demand trigger and tested scale/installer have not been established. |
+
+The current shared VPS at `36.50.27.139` must not be used for hostile tenant tests: it runs other applications and the Vive Host backend is configured with FakeProvider. A dedicated disposable staging environment, owner decisions DEC-04 through DEC-08 when their phases arrive, and review of ADR 0002 are required to move beyond this ledger.

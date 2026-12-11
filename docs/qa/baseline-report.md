@@ -68,10 +68,20 @@ The table above is the immutable finding for the original `c3c104d` baseline. A 
 | Frontend `npm audit --audit-level=high`, lint, build | Exit 0; 0 vulnerabilities; Next.js 16.5.1 built 34 routes. |
 | MCP `npm audit --audit-level=high`, typecheck, build, stdio read smoke | Exit 0; 0 vulnerabilities; 11 tools listed and `projects.list` returned an empty local account result. |
 | Docker image builds for backend, frontend and MCP | Exit 0 for all three. |
+| Rebuilt local Compose stack and smoke | Exit 0; seven containers running; API readiness and frontend `/vi` returned 200. |
+| Local account and email journey | PASS with log mailer: registration, signed email verification, forgot/reset, old token rejected (401), new password login. This does not test external SMTP delivery. |
+| Local admin browser | PASS: admin logged in through dashboard and reached `/vi/admin`, which showed local user/app/node counts and explicitly identified the fake provider. |
+| Quota/ownership checks | PASS: first app created, second app rejected (422), unrelated user read rejected (404). |
+| MCP scoped token write/read/revoke | PASS: `projects.create`, `projects.list`, `projects.get`; revoked token rejected (401). Other sensitive MCP tools not exercised. |
+| FakeProvider deployment/worker | PASS within simulation: queued deployment was processed by `ExecuteDeployment` and reached `RUNNING`; no actual repository was built or served. |
+| GitHub Actions CI on `ff55cdd` | PASS: workflow run `48800565279` completed successfully. Subsequent documentation-only commits require their own CI result. |
+| Trivy 0.77.0 tracked-source scan on `ff55cdd` | PASS within scope: pinned image digest `sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36`; `fs --scanners vuln,secret --severity HIGH,CRITICAL` found 0 vulnerabilities in the three lockfiles and no reported High/Critical secrets. Dev dependencies, built images and running host were not covered. |
 
-This closes the observed package-audit blocker locally, but the original baseline findings remain historical evidence. Clean GitHub Actions CI, full user/admin journey, real provider contract and hostile tenant tests are still required for the relevant gates.
+This closes the observed package-audit blocker and most local G0 journey gaps, but the original baseline findings remain historical evidence. Real Dokploy contract/capability checks and hostile tenant tests are still required for later gates. External mail delivery and production routing were not tested.
 
 Read-only VPS inspection on 2026-12-11 found `/opt/vide-hosting` still at `master @ 2b78deb2`, with existing local frontend changes and deployment files left untouched. The running backend reports `services.deployment_provider = fake`, `services.dokploy.url` empty, and no Dokploy container appeared in `docker ps -a`. The host also runs unrelated applications. This is direct evidence that the current VPS cannot serve as a real-provider or hostile-tenant isolation test environment; do not deploy the updated branch there as part of CORE-01.
+
+Read-only external network probes found `vibe.beeskybase.com` resolves to Cloudflare and normal HTTPS returns `Server: cloudflare`, but `curl --resolve vibe.beeskybase.com:443:36.50.27.139 https://vibe.beeskybase.com/ -I` reached the origin and returned `Server: openresty` with the same `/vi` redirect. Thus the public origin currently accepts a direct HTTPS path that bypasses Cloudflare. TCP 22/80/443 were reachable; 3000/5432/6379 were not reachable from this client. This is a P0 SEC-02 origin-protection gap; no firewall change was made on the shared VPS.
 
 ## Proposed SEC-01 scope (next task)
 
