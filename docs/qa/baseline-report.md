@@ -57,6 +57,22 @@ Date: 2026-12-11 (Asia/Ho_Chi_Minh). Scope: local checkout and disposable Docker
 
 This report supplies the SHA, command/results matrix, source/runtime distinction, prioritization and SEC-01 proposal required by CORE-01. **G0 remains FAIL / not accepted** until fresh CI passes, the full local user/admin journey is recorded, and unresolved P0 dependency/security findings are addressed or explicitly dispositioned. Passing tests with FakeProvider is not evidence of production readiness.
 
+### Follow-up on the same branch (2026-12-11)
+
+The table above is the immutable finding for the original `c3c104d` baseline. A later local remediation updated only dependency manifests/lockfiles: frontend Next.js and `eslint-config-next` 16.5.1, MCP SDK 1.32.2 and Zod 4.6.7, plus compatible Composer lockfile updates (Laravel 13.46.0, Symfony 8.2.1 and transitive fixes). No application module, architecture or Dokploy provider code was rewritten. The 104 PHPUnit warnings came from the production container lacking `/app/.env`; copying `.env.example` into the **disposable QA container** removed them. CI already creates `.env` before tests.
+
+| Recheck after updates | Result |
+| --- | --- |
+| Backend `php artisan test --compact` with the explicit isolated test env and local `.env` fixture | Exit 0; 105 passed, 418 assertions, 0 warnings. |
+| Backend `vendor/bin/pint --test`, `composer audit --no-interaction` | Exit 0; 151 files; no advisories. |
+| Frontend `npm audit --audit-level=high`, lint, build | Exit 0; 0 vulnerabilities; Next.js 16.5.1 built 34 routes. |
+| MCP `npm audit --audit-level=high`, typecheck, build, stdio read smoke | Exit 0; 0 vulnerabilities; 11 tools listed and `projects.list` returned an empty local account result. |
+| Docker image builds for backend, frontend and MCP | Exit 0 for all three. |
+
+This closes the observed package-audit blocker locally, but the original baseline findings remain historical evidence. Clean GitHub Actions CI, full user/admin journey, real provider contract and hostile tenant tests are still required for the relevant gates.
+
+Read-only VPS inspection on 2026-12-11 found `/opt/vide-hosting` still at `master @ 2b78deb2`, with existing local frontend changes and deployment files left untouched. The running backend reports `services.deployment_provider = fake`, `services.dokploy.url` empty, and no Dokploy container appeared in `docker ps -a`. The host also runs unrelated applications. This is direct evidence that the current VPS cannot serve as a real-provider or hostile-tenant isolation test environment; do not deploy the updated branch there as part of CORE-01.
+
 ## Proposed SEC-01 scope (next task)
 
 1. Map assets, entry points and trust boundaries for API, browser, MCP, GitHub/webhooks, Dokploy, build jobs, tenant runtime, DB/Redis, backups and administrator access. Record threat scenarios: SSRF, tenant escape, secret exfiltration, proxy-header spoofing, token misuse, replay, dependency/image compromise and resource exhaustion.
