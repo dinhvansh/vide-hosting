@@ -13,9 +13,9 @@ import { useSectionNavigation } from "./use-section-navigation";
 const DASHBOARD_SECTIONS = [
   "dashboard-overview",
   "dashboard-usage",
-  "dashboard-billing",
   "dashboard-applications",
   "dashboard-deployments",
+  "dashboard-billing",
 ] as const;
 
 type AuthResult = { user: User; token: string };
@@ -409,10 +409,11 @@ export function Dashboard({
           </div>
         </header>
         <div className="content">
-          <div id="dashboard-overview" className="page-header dashboard-section-anchor">
+          <div id="dashboard-overview" className="page-header dashboard-welcome dashboard-section-anchor">
             <div>
+              <span className="dashboard-kicker">{t("KHÔNG GIAN LÀM VIỆC")}</span>
               <h1>{t("Tổng quan")}</h1>
-              <p>{t("Quản lý ứng dụng và các lần triển khai gần đây.")}</p>
+              <p>{t("Chào {name}, theo dõi ứng dụng và các lần triển khai tại đây.", { name: user.name })}</p>
             </div>
             <button
               className="button primary"
@@ -429,26 +430,6 @@ export function Dashboard({
             </div>
           )}
           {notice && <div className="alert success-alert"><b>{t("Thanh toán")}</b><span>{notice}</span><button onClick={() => setNotice("")}>×</button></div>}
-          <section id="dashboard-billing" className="customer-plan-card dashboard-section-anchor">
-            <div>
-              <span>{t("Gói hiện tại")}</span>
-              <b>{user.subscription?.plan.name ?? t("Open Beta")}</b>
-              <small>{t(user.subscription?.status ?? "TRIALING")}</small>
-            </div>
-            <div>
-              <span>{t("Thời hạn gói")}</span>
-              <b>{formatSubscriptionTerm(user, dateLocale, t)}</b>
-              <small>{t("Không tự động gia hạn hoặc trừ tiền")}</small>
-            </div>
-            <div>
-              <span>{t("Hạn mức")}</span>
-              <b>{t("{apps} app · {ram} MB RAM · {cpu} CPU", { apps: user.quota?.max_apps ?? 1, ram: user.quota?.max_memory_mb_per_app ?? 512, cpu: user.quota?.max_cpu_per_app ?? 0.5 })}</b>
-              <small>{t("{count} slot mua thêm", { count: user.subscription?.extra_app_slots ?? 0 })}</small>
-              <button className="button primary plan-action" onClick={() => setShowBilling(true)}>
-                {t("Gia hạn / mua thêm app")}
-              </button>
-            </div>
-          </section>
           <section id="dashboard-usage" className="stat-strip dashboard-section-anchor">
             <div>
               <span>{t("Ứng dụng")}</span>
@@ -473,7 +454,8 @@ export function Dashboard({
               <span>{t("Giới hạn: {count} ứng dụng", { count: user.quota?.max_apps ?? 1 })}</span>
             </div>
             {apps.length === 0 ? (
-              <div className="empty">
+              <div className="empty dashboard-empty">
+                <span className="dashboard-empty-mark" aria-hidden="true">01</span>
                 <h3>{t("Chưa có ứng dụng")}</h3>
                 <p>{t("Deploy một GitHub repository để bắt đầu.")}</p>
                 <button
@@ -589,6 +571,28 @@ export function Dashboard({
                 {t("Chưa có hoạt động deployment.")}
               </div>
             )}
+          </section>
+          <section id="dashboard-billing" className="customer-plan-card dashboard-section-anchor" aria-label={t("Gói & thanh toán")}>
+            <div>
+              <span>{t("Gói hiện tại")}</span>
+              <b>{user.subscription?.plan.name ?? t("Open Beta")}</b>
+              <small>{t(user.subscription?.status ?? "TRIALING")}</small>
+            </div>
+            <div>
+              <span>{t("Thời hạn gói")}</span>
+              <b>{formatSubscriptionTerm(user, dateLocale, t)}</b>
+              <small>{t("Không tự động gia hạn hoặc trừ tiền")}</small>
+            </div>
+            <div>
+              <span>{t("Hạn mức")}</span>
+              <b>{t("{apps} app · {ram} MB RAM · {cpu} CPU", { apps: user.quota?.max_apps ?? 1, ram: user.quota?.max_memory_mb_per_app ?? 512, cpu: user.quota?.max_cpu_per_app ?? 0.5 })}</b>
+              <small>{t("{count} slot mua thêm", { count: user.subscription?.extra_app_slots ?? 0 })}</small>
+            </div>
+            <div className="customer-plan-action">
+              <button className="button secondary" onClick={() => setShowBilling(true)}>
+                {t("Gia hạn / mua thêm app")}
+              </button>
+            </div>
           </section>
         </div>
       </main>
@@ -793,7 +797,7 @@ function CreateDrawer({
   return (
     <div className="overlay" onMouseDown={onClose}>
       <aside
-        className="drawer"
+        className="drawer create-drawer"
         onMouseDown={(event) => event.stopPropagation()}
       >
         <div className="drawer-head">
