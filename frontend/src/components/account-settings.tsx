@@ -6,6 +6,7 @@ import { api, ApiError, ApiTokenRecord, User } from "@/lib/api";
 import { getAuthToken } from "@/lib/auth-token";
 import { LanguageSwitcher } from "./language-switcher";
 import { StatusBadge } from "./status-badge";
+import { PortalLoading } from "./portal-loading";
 import { useI18n } from "@/lib/i18n";
 
 export function AccountSettings() {
@@ -17,6 +18,7 @@ export function AccountSettings() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [initializing, setInitializing] = useState(true);
 
   const load = useCallback(async (authToken: string) => {
     const [profile, records] = await Promise.all([
@@ -32,6 +34,7 @@ export function AccountSettings() {
       const saved = getAuthToken();
       if (!saved) {
         setError(t("Bạn cần đăng nhập trước."));
+        setInitializing(false);
         return;
       }
       setToken(saved);
@@ -43,6 +46,8 @@ export function AccountSettings() {
             ? t(caught.message)
             : t("Không thể tải tài khoản."),
         );
+      } finally {
+        setInitializing(false);
       }
     });
   }, [load, t]);
@@ -125,6 +130,9 @@ export function AccountSettings() {
       setBusy(false);
     }
   };
+
+  if (initializing) return <PortalLoading variant="account" />;
+  if (!user) return <main className="portal-load-error"><Link href={href("/dashboard")}>{t("Quay lại đăng nhập")}</Link><p>{error || t("Không thể tải tài khoản.")}</p></main>;
 
   return (
     <div className="app-page">

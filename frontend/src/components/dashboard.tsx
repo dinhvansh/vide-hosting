@@ -7,6 +7,7 @@ import { clearAuthToken, getAuthToken, storeAuthToken } from "@/lib/auth-token";
 import { LanguageSwitcher } from "./language-switcher";
 import { SelectField } from "./select-field";
 import { StatusBadge } from "./status-badge";
+import { PortalLoading } from "./portal-loading";
 import { useI18n } from "@/lib/i18n";
 import { useSectionNavigation } from "./use-section-navigation";
 
@@ -38,6 +39,7 @@ export function Dashboard({
   const [user, setUser] = useState<User | null>(null);
   const [apps, setApps] = useState<Application[]>([]);
   const [loading, setLoading] = useState(true);
+  const [initializing, setInitializing] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [showCreate, setShowCreate] = useState(false);
@@ -72,6 +74,7 @@ export function Dashboard({
       const saved = getAuthToken();
       if (!saved) {
         setLoading(false);
+        setInitializing(false);
         return;
       }
       setToken(saved);
@@ -82,6 +85,7 @@ export function Dashboard({
         setToken(null);
       } finally {
         setLoading(false);
+        setInitializing(false);
       }
     });
   }, [loadApps]);
@@ -278,8 +282,7 @@ export function Dashboard({
     [apps],
   );
 
-  if (loading && !token)
-    return <div className="center-loader">{t("Đang tải Vive Host…")}</div>;
+  if (initializing) return <PortalLoading />;
   if (!token || !user)
     return (
       <AuthScreen
