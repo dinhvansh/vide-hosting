@@ -192,7 +192,13 @@ services:
     command:
       - sh
       - -ec
-      - umask 077; pg_dump -h postgres -U ${DB_USERNAME:-vive} -d ${DB_DATABASE:-vive} --format=custom --file="/backups/postgres-$$(date -u +%Y%m%dT%H%M%SZ).dump"
+      - >-
+        umask 077;
+        backup_base="/backups/postgres-$$(date -u +%Y%m%dT%H%M%SZ)";
+        pg_dump -h postgres -U $${DB_USERNAME:-vive} -d $${DB_DATABASE:-vive} --format=custom --file="$${backup_base}.dump";
+        sha256sum "$${backup_base}.dump" > "$${backup_base}.sha256";
+        test -s "$${backup_base}.dump" && test -s "$${backup_base}.sha256";
+        echo "Backup created: $${backup_base}.dump";
     volumes:
       - ./backups:/backups
     depends_on:

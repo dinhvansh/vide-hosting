@@ -33,7 +33,7 @@ class ApplicationService
         try {
             $result = $this->provider->createApplication($node, $application);
         } catch (\Throwable $exception) {
-            $this->scheduler->releaseAndDeleteApplication($application, force: true);
+            $application->update(['status' => 'FAILED']);
             if ($exception instanceof PlatformException) {
                 throw $exception;
             }
@@ -43,11 +43,17 @@ class ApplicationService
         try {
             $this->initializeFrameworkEnvironment($application);
         } catch (\Throwable $exception) {
+            $providerDeleted = false;
             try {
                 $this->provider->delete($application);
+                $providerDeleted = true;
             } catch (\Throwable) {
             }
-            $this->scheduler->releaseAndDeleteApplication($application, force: true);
+            if ($providerDeleted) {
+                $this->scheduler->releaseAndDeleteApplication($application, force: true);
+            } else {
+                $application->update(['status' => 'FAILED']);
+            }
             if ($exception instanceof PlatformException) {
                 throw $exception;
             }

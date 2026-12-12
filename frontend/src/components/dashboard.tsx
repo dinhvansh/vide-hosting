@@ -2,20 +2,21 @@
 
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { api, ApiError, Application, BillingCatalog, CheckoutResult, PaymentOrder, User } from "@/lib/api";
+import { api, ApiError, Application, BillingCatalog, CheckoutResult, PaymentOrder, Quota, User } from "@/lib/api";
 import { clearAuthToken, getAuthToken, storeAuthToken } from "@/lib/auth-token";
 import { LanguageSwitcher } from "./language-switcher";
 import { SelectField } from "./select-field";
 import { StatusBadge } from "./status-badge";
+import { PortalLoading } from "./portal-loading";
 import { useI18n } from "@/lib/i18n";
 import { useSectionNavigation } from "./use-section-navigation";
 
 const DASHBOARD_SECTIONS = [
   "dashboard-overview",
   "dashboard-usage",
-  "dashboard-billing",
   "dashboard-applications",
   "dashboard-deployments",
+  "dashboard-billing",
 ] as const;
 
 type AuthResult = { user: User; token: string };
@@ -38,6 +39,8 @@ export function Dashboard({
   const [user, setUser] = useState<User | null>(null);
   const [apps, setApps] = useState<Application[]>([]);
   const [loading, setLoading] = useState(true);
+  const [initializing, setInitializing] = useState(true);
+  const [initialLoadError, setInitialLoadError] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [showCreate, setShowCreate] = useState(false);
@@ -51,14 +54,15 @@ export function Dashboard({
     useSectionNavigation(DASHBOARD_SECTIONS);
 
   const loadApps = useCallback(async (authToken: string) => {
-    const [profile, applications, catalog] = await Promise.all([
+    const [profile, applications] = await Promise.all([
       api<User>("/me", {}, authToken),
       api<Application[]>("/apps", {}, authToken),
-      api<BillingCatalog>("/billing/catalog", {}, authToken),
     ]);
     setUser(profile);
     setApps(applications);
-    setBilling(catalog);
+    api<BillingCatalog>("/billing/catalog", {}, authToken)
+      .then(setBilling)
+      .catch(() => setBilling(null));
     setSelected((current) =>
       current
         ? (applications.find((application) => application.id === current.id) ??
@@ -72,16 +76,22 @@ export function Dashboard({
       const saved = getAuthToken();
       if (!saved) {
         setLoading(false);
+        setInitializing(false);
         return;
       }
       setToken(saved);
       try {
         await loadApps(saved);
-      } catch {
-        clearAuthToken();
-        setToken(null);
+      } catch (caught) {
+        if (caught instanceof ApiError && caught.status === 401) {
+          clearAuthToken();
+          setToken(null);
+        } else {
+          setInitialLoadError(true);
+        }
       } finally {
         setLoading(false);
+        setInitializing(false);
       }
     });
   }, [loadApps]);
@@ -165,7 +175,7 @@ export function Dashboard({
         },
         token,
       );
-      setApps([app]);
+      setApps((current) => [app, ...current]);
       setShowCreate(false);
       setSelected(app);
       try {
@@ -278,8 +288,23 @@ export function Dashboard({
     [apps],
   );
 
-  if (loading && !token)
-    return <div className="center-loader">{t("Đang tải Vive Host…")}</div>;
+  if (initializing) return <PortalLoading />;
+  if (initialLoadError && token && !user) return (
+    <main className="portal-load-error" role="alert">
+      <h1>{t("Không thể tải workspace")}</h1>
+      <p>{t("Kết nối API đang gián đoạn. Phiên đăng nhập của bạn vẫn được giữ lại.")}</p>
+      <button className="button primary" onClick={() => {
+        setInitialLoadError(false);
+        setInitializing(true);
+        loadApps(token).catch((caught) => {
+          if (caught instanceof ApiError && caught.status === 401) {
+            clearAuthToken();
+            setToken(null);
+          } else setInitialLoadError(true);
+        }).finally(() => setInitializing(false));
+      }}>{t("Thử lại")}</button>
+    </main>
+  );
   if (!token || !user)
     return (
       <AuthScreen
@@ -409,10 +434,11 @@ export function Dashboard({
           </div>
         </header>
         <div className="content">
-          <div id="dashboard-overview" className="page-header dashboard-section-anchor">
+          <div id="dashboard-overview" className="page-header dashboard-welcome dashboard-section-anchor">
             <div>
+              <span className="dashboard-kicker">{t("KHÔNG GIAN LÀM VIỆC")}</span>
               <h1>{t("Tổng quan")}</h1>
-              <p>{t("Quản lý ứng dụng và các lần triển khai gần đây.")}</p>
+              <p>{t("Chào {name}, theo dõi ứng dụng và các lần triển khai tại đây.", { name: user.name })}</p>
             </div>
             <button
               className="button primary"
@@ -429,26 +455,6 @@ export function Dashboard({
             </div>
           )}
           {notice && <div className="alert success-alert"><b>{t("Thanh toán")}</b><span>{notice}</span><button onClick={() => setNotice("")}>×</button></div>}
-          <section id="dashboard-billing" className="customer-plan-card dashboard-section-anchor">
-            <div>
-              <span>{t("Gói hiện tại")}</span>
-              <b>{user.subscription?.plan.name ?? t("Open Beta")}</b>
-              <small>{t(user.subscription?.status ?? "TRIALING")}</small>
-            </div>
-            <div>
-              <span>{t("Thời hạn gói")}</span>
-              <b>{formatSubscriptionTerm(user, dateLocale, t)}</b>
-              <small>{t("Không tự động gia hạn hoặc trừ tiền")}</small>
-            </div>
-            <div>
-              <span>{t("Hạn mức")}</span>
-              <b>{t("{apps} app · {ram} MB RAM · {cpu} CPU", { apps: user.quota?.max_apps ?? 1, ram: user.quota?.max_memory_mb_per_app ?? 512, cpu: user.quota?.max_cpu_per_app ?? 0.5 })}</b>
-              <small>{t("{count} slot mua thêm", { count: user.subscription?.extra_app_slots ?? 0 })}</small>
-              <button className="button primary plan-action" onClick={() => setShowBilling(true)}>
-                {t("Gia hạn / mua thêm app")}
-              </button>
-            </div>
-          </section>
           <section id="dashboard-usage" className="stat-strip dashboard-section-anchor">
             <div>
               <span>{t("Ứng dụng")}</span>
@@ -473,7 +479,8 @@ export function Dashboard({
               <span>{t("Giới hạn: {count} ứng dụng", { count: user.quota?.max_apps ?? 1 })}</span>
             </div>
             {apps.length === 0 ? (
-              <div className="empty">
+              <div className="empty dashboard-empty">
+                <span className="dashboard-empty-mark" aria-hidden="true">01</span>
                 <h3>{t("Chưa có ứng dụng")}</h3>
                 <p>{t("Deploy một GitHub repository để bắt đầu.")}</p>
                 <button
@@ -484,7 +491,7 @@ export function Dashboard({
                 </button>
               </div>
             ) : (
-              <div className="table-wrap">
+              <div className="table-wrap app-table-wrap">
                 <table>
                   <thead>
                     <tr>
@@ -498,8 +505,8 @@ export function Dashboard({
                   </thead>
                   <tbody>
                     {apps.map((app) => (
-                      <tr key={app.id} onClick={() => setSelected(app)}>
-                        <td>
+                      <tr key={app.id}>
+                        <td data-label={t("Ứng dụng")}>
                           <Link
                             href={href(`/dashboard/apps/${app.id}`)}
                             onClick={(event) => event.stopPropagation()}
@@ -513,11 +520,11 @@ export function Dashboard({
                             </small>
                           </Link>
                         </td>
-                        <td>
+                        <td data-label={t("Trạng thái")}>
                           <StatusBadge status={app.status} />
                         </td>
-                        <td>{app.domain ?? t("Đang cấp phát")}</td>
-                        <td>
+                        <td data-label={t("Domain")}>{app.domain ?? t("Đang cấp phát")}</td>
+                        <td data-label={t("Deploy cuối")}>
                           {app.latest_deployment ? (
                             <>
                               <StatusBadge
@@ -529,22 +536,20 @@ export function Dashboard({
                             t("Chưa deploy")
                           )}
                         </td>
-                        <td>
+                        <td data-label={t("Tài nguyên")}>
                           <span className="usage">
                             {app.resources.memory_mb} MB · {app.resources.cpu}{" "}
                             CPU
                           </span>
                         </td>
-                        <td>
+                        <td className="app-row-actions">
                           <button
                             className="button secondary small"
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              deploy(app);
-                            }}
+                            onClick={() => deploy(app)}
                           >
                             {t("Deploy")}
                           </button>
+                          <button className="app-quick-view" onClick={() => setSelected(app)}>{t("Xem nhanh")}</button>
                         </td>
                       </tr>
                     ))}
@@ -590,6 +595,28 @@ export function Dashboard({
               </div>
             )}
           </section>
+          <section id="dashboard-billing" className="customer-plan-card dashboard-section-anchor" aria-label={t("Gói & thanh toán")}>
+            <div>
+              <span>{t("Gói hiện tại")}</span>
+              <b>{user.subscription?.plan.name ?? t("Open Beta")}</b>
+              <small>{t(user.subscription?.status ?? "TRIALING")}</small>
+            </div>
+            <div>
+              <span>{t("Thời hạn gói")}</span>
+              <b>{formatSubscriptionTerm(user, dateLocale, t)}</b>
+              <small>{t("Không tự động gia hạn hoặc trừ tiền")}</small>
+            </div>
+            <div>
+              <span>{t("Hạn mức")}</span>
+              <b>{t("{apps} app · {ram} MB RAM · {cpu} CPU", { apps: user.quota?.max_apps ?? 1, ram: user.quota?.max_memory_mb_per_app ?? 512, cpu: user.quota?.max_cpu_per_app ?? 0.5 })}</b>
+              <small>{t("{count} slot mua thêm", { count: user.subscription?.extra_app_slots ?? 0 })}</small>
+            </div>
+            <div className="customer-plan-action">
+              <button className="button secondary" onClick={() => billing ? setShowBilling(true) : setError(t("Không thể tải gói thanh toán. Vui lòng thử tải lại trang."))}>
+                {t("Gia hạn / mua thêm app")}
+              </button>
+            </div>
+          </section>
         </div>
       </main>
       {showCreate && (
@@ -597,6 +624,7 @@ export function Dashboard({
           onClose={() => setShowCreate(false)}
           onSubmit={createApp}
           loading={loading}
+          quota={user.quota}
         />
       )}
       {showBilling && billing && (
@@ -784,16 +812,18 @@ function CreateDrawer({
   onClose,
   onSubmit,
   loading,
+  quota,
 }: {
   onClose: () => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
   loading: boolean;
+  quota?: Quota;
 }) {
   const { t } = useI18n();
   return (
     <div className="overlay" onMouseDown={onClose}>
       <aside
-        className="drawer"
+        className="drawer create-drawer"
         onMouseDown={(event) => event.stopPropagation()}
       >
         <div className="drawer-head">
@@ -862,8 +892,8 @@ function CreateDrawer({
             </div>
           </div>
           <p className="quota-note">
-            <b>{t("Open Beta quota")}</b>
-            <span>512 MB RAM · 0.5 CPU · 2 GB disk</span>
+            <b>{t("Hạn mức")}</b>
+            <span>{quota ? `${quota.max_memory_mb_per_app} MB RAM · ${quota.max_cpu_per_app} CPU · ${quota.max_disk_mb_per_app} MB disk` : t("Đang cập nhật hạn mức")}</span>
           </p>
           <div className="drawer-actions">
             <button
@@ -898,13 +928,15 @@ function AppDrawer({
 }) {
   const { t } = useI18n();
   const [logs, setLogs] = useState("");
+  const [logsError, setLogsError] = useState("");
   const loadLogs = async () => {
-    const result = await api<{ logs: string }>(
-      `/apps/${app.id}/logs/runtime`,
-      {},
-      token,
-    );
-    setLogs(result.logs);
+    setLogsError("");
+    try {
+      const result = await api<{ logs: string }>(`/apps/${app.id}/logs/runtime`, {}, token);
+      setLogs(result.logs);
+    } catch {
+      setLogsError(t("Không thể tải runtime logs. Vui lòng thử lại."));
+    }
   };
   return (
     <div className="overlay" onMouseDown={onClose}>
@@ -958,6 +990,7 @@ function AppDrawer({
             <p className="muted">{t("Ứng dụng chưa được deploy.")}</p>
           )}
         </section>
+        {logsError && <p className="form-error" role="alert">{logsError}</p>}
         {logs && (
           <section>
             <h3>{t("Runtime logs")}</h3>
@@ -966,28 +999,10 @@ function AppDrawer({
         )}
         <section>
           <h3>{t("Tài nguyên")}</h3>
-          <div className="meters">
-            <label>
-              <span>RAM</span>
-              <b>0 / {app.resources.memory_mb} MB</b>
-              <i>
-                <em style={{ width: "2%" }} />
-              </i>
-            </label>
-            <label>
-              <span>CPU</span>
-              <b>0 / {app.resources.cpu}</b>
-              <i>
-                <em style={{ width: "2%" }} />
-              </i>
-            </label>
-            <label>
-              <span>{t("Disk")}</span>
-              <b>0 / {app.resources.disk_mb} MB</b>
-              <i>
-                <em style={{ width: "2%" }} />
-              </i>
-            </label>
+          <div className="app-resource-limits">
+            <div><span>RAM</span><b>{app.resources.memory_mb} MB</b></div>
+            <div><span>CPU</span><b>{app.resources.cpu}</b></div>
+            <div><span>{t("Disk")}</span><b>{app.resources.disk_mb} MB</b></div>
           </div>
         </section>
       </aside>

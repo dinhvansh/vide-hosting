@@ -18,6 +18,7 @@ import { getAuthToken } from "@/lib/auth-token";
 import { SelectField } from "./select-field";
 import { LanguageSwitcher } from "./language-switcher";
 import { StatusBadge } from "./status-badge";
+import { PortalLoading } from "./portal-loading";
 import { useI18n } from "@/lib/i18n";
 
 const tabs = [
@@ -49,6 +50,7 @@ export function ApplicationDetail({ appId }: { appId: string }) {
   const [environmentNotice, setEnvironmentNotice] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [initializing, setInitializing] = useState(true);
 
   const load = useCallback(
     async (authToken: string) => {
@@ -85,6 +87,7 @@ export function ApplicationDetail({ appId }: { appId: string }) {
       const saved = getAuthToken();
       if (!saved) {
         setError(t("Bạn cần đăng nhập để xem ứng dụng."));
+        setInitializing(false);
         return;
       }
       setToken(saved);
@@ -96,6 +99,8 @@ export function ApplicationDetail({ appId }: { appId: string }) {
             ? t(caught.message)
             : t("Không thể tải ứng dụng."),
         );
+      } finally {
+        setInitializing(false);
       }
     });
   }, [load, t]);
@@ -302,6 +307,7 @@ export function ApplicationDetail({ appId }: { appId: string }) {
     }
   };
 
+  if (initializing) return <PortalLoading variant="detail" />;
   if (!app)
     return (
       <div className="detail-loading">
@@ -324,6 +330,7 @@ export function ApplicationDetail({ appId }: { appId: string }) {
       <main className="app-content">
         <div className="app-heading">
           <div>
+            <span className="app-kicker">{t("APPLICATION")}</span>
             <div className="app-title-line">
               <h1>{app.name}</h1>
               <StatusBadge status={app.status} />
@@ -339,6 +346,10 @@ export function ApplicationDetail({ appId }: { appId: string }) {
             ) : (
               <span className="app-location">{app.repository_url}</span>
             )}
+            <div className="app-meta-row">
+              <span>{t("Branch")}: <b>{app.branch}</b></span>
+              <span>{t("Framework")}: <b>{app.framework}</b></span>
+            </div>
           </div>
           <div className="app-actions">
             <button className="button primary" disabled={busy} onClick={deploy}>

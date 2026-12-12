@@ -57,6 +57,8 @@ const english: Record<string, string> = {
 };
 
 Object.assign(english, {
+  "KHÔNG GIAN LÀM VIỆC": "YOUR WORKSPACE", "Chào {name}, theo dõi ứng dụng và các lần triển khai tại đây.": "Hi {name}, track your applications and deployments here.",
+  "ACCOUNT & ACCESS": "ACCOUNT & ACCESS",
   "Thiết lập giá, tài nguyên và trạng thái bán của từng gói.": "Configure pricing, resources, and sale status for each plan.", "Đã tạo gói {name}.": "Plan {name} created.", "Không thể lưu gói dịch vụ.": "Unable to save the service plan.",
   "Danh sách gói dịch vụ": "Service plans", "Giá và quyền lợi áp dụng ngay cho người đăng ký gói.": "Pricing and benefits apply immediately to plan subscribers.", "+ Thêm gói": "+ Add plan", "Giá tháng": "Monthly price", "Trạng thái bán": "Sale status", "Mặc định": "Default", "mỗi ứng dụng": "per application", "Chỉnh sửa gói {name}": "Edit plan {name}",
   "PLAN SETUP": "PLAN SETUP", "Tạo gói dịch vụ": "Create service plan", "Chỉnh sửa {name}": "Edit {name}", "Thay đổi quyền lợi sẽ đồng bộ hạn mức của người đang dùng gói.": "Benefit changes synchronize quotas for current subscribers.", "Mã gói": "Plan code", "Tên hiển thị": "Display name", "Giá mỗi tháng (VND)": "Monthly price (VND)", "Gói mặc định": "Default plan", "Đang công bố": "Published", "User có thể chọn mua gói": "Users can purchase this plan", "Đang ẩn": "Hidden", "Không nhận đăng ký mới": "Closed to new subscriptions", "Không": "No", "Có": "Yes", "Áp dụng cho tài khoản mới": "Apply to new accounts", "PUBLISHED": "PUBLISHED", "HIDDEN": "HIDDEN",
@@ -77,6 +79,16 @@ Object.assign(english, {
   "TRIALING": "Trial", "ACTIVE": "Active", "PAST_DUE": "Past due", "EXPIRED": "Expired", "CANCELED": "Canceled",
   "Thời hạn gói": "Plan term", "Không tự động gia hạn hoặc trừ tiền": "No automatic renewal or charge", "Hạn mức": "Quota", "{apps} app · {ram} MB RAM · {cpu} CPU": "{apps} app(s) · {ram} MB RAM · {cpu} CPU", "Áp dụng cho mỗi ứng dụng": "Applied per application", "Giới hạn: {count} ứng dụng": "Limit: {count} application(s)",
   "Hạ tầng production": "Production infrastructure", "Mô phỏng để kiểm thử": "Local test simulation",
+});
+
+Object.assign(english, {
+  "Không thể tải workspace": "Unable to load your workspace",
+  "Kết nối API đang gián đoạn. Phiên đăng nhập của bạn vẫn được giữ lại.": "The API connection is interrupted. Your sign-in is still saved.",
+  "Thử lại": "Try again",
+  "Xem nhanh": "Quick view",
+  "Không thể tải runtime logs. Vui lòng thử lại.": "Unable to load runtime logs. Please try again.",
+  "Không thể tải gói thanh toán. Vui lòng thử tải lại trang.": "Unable to load billing plans. Please reload the page.",
+  "Đang cập nhật hạn mức": "Updating quota",
 });
 
 function interpolate(message: string, variables?: Record<string, string | number>): string {
