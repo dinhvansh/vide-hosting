@@ -58,6 +58,7 @@ const english: Record<string, string> = {
 
 Object.assign(english, {
   "KHÔNG GIAN LÀM VIỆC": "YOUR WORKSPACE", "Chào {name}, theo dõi ứng dụng và các lần triển khai tại đây.": "Hi {name}, track your applications and deployments here.",
+  "ACCOUNT & ACCESS": "ACCOUNT & ACCESS",
   "Thiết lập giá, tài nguyên và trạng thái bán của từng gói.": "Configure pricing, resources, and sale status for each plan.", "Đã tạo gói {name}.": "Plan {name} created.", "Không thể lưu gói dịch vụ.": "Unable to save the service plan.",
   "Danh sách gói dịch vụ": "Service plans", "Giá và quyền lợi áp dụng ngay cho người đăng ký gói.": "Pricing and benefits apply immediately to plan subscribers.", "+ Thêm gói": "+ Add plan", "Giá tháng": "Monthly price", "Trạng thái bán": "Sale status", "Mặc định": "Default", "mỗi ứng dụng": "per application", "Chỉnh sửa gói {name}": "Edit plan {name}",
   "PLAN SETUP": "PLAN SETUP", "Tạo gói dịch vụ": "Create service plan", "Chỉnh sửa {name}": "Edit {name}", "Thay đổi quyền lợi sẽ đồng bộ hạn mức của người đang dùng gói.": "Benefit changes synchronize quotas for current subscribers.", "Mã gói": "Plan code", "Tên hiển thị": "Display name", "Giá mỗi tháng (VND)": "Monthly price (VND)", "Gói mặc định": "Default plan", "Đang công bố": "Published", "User có thể chọn mua gói": "Users can purchase this plan", "Đang ẩn": "Hidden", "Không nhận đăng ký mới": "Closed to new subscriptions", "Không": "No", "Có": "Yes", "Áp dụng cho tài khoản mới": "Apply to new accounts", "PUBLISHED": "PUBLISHED", "HIDDEN": "HIDDEN",

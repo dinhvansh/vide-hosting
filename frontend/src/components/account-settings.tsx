@@ -138,8 +138,9 @@ export function AccountSettings() {
         <LanguageSwitcher compact />
       </header>
       <main className="account-content">
-        <div className="page-header">
+        <div className="page-header account-welcome">
           <div>
+            <span className="dashboard-kicker">{t("ACCOUNT & ACCESS")}</span>
             <h1>{t("Tài khoản & MCP")}</h1>
             <p>
               {t("Quản lý phiên đăng nhập và quyền truy cập cho trợ lý AI.")}

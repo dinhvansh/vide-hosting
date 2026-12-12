@@ -324,6 +324,7 @@ export function ApplicationDetail({ appId }: { appId: string }) {
       <main className="app-content">
         <div className="app-heading">
           <div>
+            <span className="app-kicker">{t("APPLICATION")}</span>
             <div className="app-title-line">
               <h1>{app.name}</h1>
               <StatusBadge status={app.status} />
@@ -339,6 +340,10 @@ export function ApplicationDetail({ appId }: { appId: string }) {
             ) : (
               <span className="app-location">{app.repository_url}</span>
             )}
+            <div className="app-meta-row">
+              <span>{t("Branch")}: <b>{app.branch}</b></span>
+              <span>{t("Framework")}: <b>{app.framework}</b></span>
+            </div>
           </div>
           <div className="app-actions">
             <button className="button primary" disabled={busy} onClick={deploy}>
