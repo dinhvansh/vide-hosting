@@ -81,6 +81,16 @@ Object.assign(english, {
   "Hạ tầng production": "Production infrastructure", "Mô phỏng để kiểm thử": "Local test simulation",
 });
 
+Object.assign(english, {
+  "Không thể tải workspace": "Unable to load your workspace",
+  "Kết nối API đang gián đoạn. Phiên đăng nhập của bạn vẫn được giữ lại.": "The API connection is interrupted. Your sign-in is still saved.",
+  "Thử lại": "Try again",
+  "Xem nhanh": "Quick view",
+  "Không thể tải runtime logs. Vui lòng thử lại.": "Unable to load runtime logs. Please try again.",
+  "Không thể tải gói thanh toán. Vui lòng thử tải lại trang.": "Unable to load billing plans. Please reload the page.",
+  "Đang cập nhật hạn mức": "Updating quota",
+});
+
 function interpolate(message: string, variables?: Record<string, string | number>): string {
   return Object.entries(variables ?? {}).reduce((result, [key, value]) => result.replaceAll(`{${key}}`, String(value)), message);
 }

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { api, ApiError, Application, BillingCatalog, CheckoutResult, PaymentOrder, User } from "@/lib/api";
+import { api, ApiError, Application, BillingCatalog, CheckoutResult, PaymentOrder, Quota, User } from "@/lib/api";
 import { clearAuthToken, getAuthToken, storeAuthToken } from "@/lib/auth-token";
 import { LanguageSwitcher } from "./language-switcher";
 import { SelectField } from "./select-field";
@@ -40,6 +40,7 @@ export function Dashboard({
   const [apps, setApps] = useState<Application[]>([]);
   const [loading, setLoading] = useState(true);
   const [initializing, setInitializing] = useState(true);
+  const [initialLoadError, setInitialLoadError] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [showCreate, setShowCreate] = useState(false);
@@ -53,14 +54,15 @@ export function Dashboard({
     useSectionNavigation(DASHBOARD_SECTIONS);
 
   const loadApps = useCallback(async (authToken: string) => {
-    const [profile, applications, catalog] = await Promise.all([
+    const [profile, applications] = await Promise.all([
       api<User>("/me", {}, authToken),
       api<Application[]>("/apps", {}, authToken),
-      api<BillingCatalog>("/billing/catalog", {}, authToken),
     ]);
     setUser(profile);
     setApps(applications);
-    setBilling(catalog);
+    api<BillingCatalog>("/billing/catalog", {}, authToken)
+      .then(setBilling)
+      .catch(() => setBilling(null));
     setSelected((current) =>
       current
         ? (applications.find((application) => application.id === current.id) ??
@@ -80,9 +82,13 @@ export function Dashboard({
       setToken(saved);
       try {
         await loadApps(saved);
-      } catch {
-        clearAuthToken();
-        setToken(null);
+      } catch (caught) {
+        if (caught instanceof ApiError && caught.status === 401) {
+          clearAuthToken();
+          setToken(null);
+        } else {
+          setInitialLoadError(true);
+        }
       } finally {
         setLoading(false);
         setInitializing(false);
@@ -169,7 +175,7 @@ export function Dashboard({
         },
         token,
       );
-      setApps([app]);
+      setApps((current) => [app, ...current]);
       setShowCreate(false);
       setSelected(app);
       try {
@@ -283,6 +289,22 @@ export function Dashboard({
   );
 
   if (initializing) return <PortalLoading />;
+  if (initialLoadError && token && !user) return (
+    <main className="portal-load-error" role="alert">
+      <h1>{t("Không thể tải workspace")}</h1>
+      <p>{t("Kết nối API đang gián đoạn. Phiên đăng nhập của bạn vẫn được giữ lại.")}</p>
+      <button className="button primary" onClick={() => {
+        setInitialLoadError(false);
+        setInitializing(true);
+        loadApps(token).catch((caught) => {
+          if (caught instanceof ApiError && caught.status === 401) {
+            clearAuthToken();
+            setToken(null);
+          } else setInitialLoadError(true);
+        }).finally(() => setInitializing(false));
+      }}>{t("Thử lại")}</button>
+    </main>
+  );
   if (!token || !user)
     return (
       <AuthScreen
@@ -469,7 +491,7 @@ export function Dashboard({
                 </button>
               </div>
             ) : (
-              <div className="table-wrap">
+              <div className="table-wrap app-table-wrap">
                 <table>
                   <thead>
                     <tr>
@@ -483,8 +505,8 @@ export function Dashboard({
                   </thead>
                   <tbody>
                     {apps.map((app) => (
-                      <tr key={app.id} onClick={() => setSelected(app)}>
-                        <td>
+                      <tr key={app.id}>
+                        <td data-label={t("Ứng dụng")}>
                           <Link
                             href={href(`/dashboard/apps/${app.id}`)}
                             onClick={(event) => event.stopPropagation()}
@@ -498,11 +520,11 @@ export function Dashboard({
                             </small>
                           </Link>
                         </td>
-                        <td>
+                        <td data-label={t("Trạng thái")}>
                           <StatusBadge status={app.status} />
                         </td>
-                        <td>{app.domain ?? t("Đang cấp phát")}</td>
-                        <td>
+                        <td data-label={t("Domain")}>{app.domain ?? t("Đang cấp phát")}</td>
+                        <td data-label={t("Deploy cuối")}>
                           {app.latest_deployment ? (
                             <>
                               <StatusBadge
@@ -514,22 +536,20 @@ export function Dashboard({
                             t("Chưa deploy")
                           )}
                         </td>
-                        <td>
+                        <td data-label={t("Tài nguyên")}>
                           <span className="usage">
                             {app.resources.memory_mb} MB · {app.resources.cpu}{" "}
                             CPU
                           </span>
                         </td>
-                        <td>
+                        <td className="app-row-actions">
                           <button
                             className="button secondary small"
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              deploy(app);
-                            }}
+                            onClick={() => deploy(app)}
                           >
                             {t("Deploy")}
                           </button>
+                          <button className="app-quick-view" onClick={() => setSelected(app)}>{t("Xem nhanh")}</button>
                         </td>
                       </tr>
                     ))}
@@ -592,7 +612,7 @@ export function Dashboard({
               <small>{t("{count} slot mua thêm", { count: user.subscription?.extra_app_slots ?? 0 })}</small>
             </div>
             <div className="customer-plan-action">
-              <button className="button secondary" onClick={() => setShowBilling(true)}>
+              <button className="button secondary" onClick={() => billing ? setShowBilling(true) : setError(t("Không thể tải gói thanh toán. Vui lòng thử tải lại trang."))}>
                 {t("Gia hạn / mua thêm app")}
               </button>
             </div>
@@ -604,6 +624,7 @@ export function Dashboard({
           onClose={() => setShowCreate(false)}
           onSubmit={createApp}
           loading={loading}
+          quota={user.quota}
         />
       )}
       {showBilling && billing && (
@@ -791,10 +812,12 @@ function CreateDrawer({
   onClose,
   onSubmit,
   loading,
+  quota,
 }: {
   onClose: () => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
   loading: boolean;
+  quota?: Quota;
 }) {
   const { t } = useI18n();
   return (
@@ -869,8 +892,8 @@ function CreateDrawer({
             </div>
           </div>
           <p className="quota-note">
-            <b>{t("Open Beta quota")}</b>
-            <span>512 MB RAM · 0.5 CPU · 2 GB disk</span>
+            <b>{t("Hạn mức")}</b>
+            <span>{quota ? `${quota.max_memory_mb_per_app} MB RAM · ${quota.max_cpu_per_app} CPU · ${quota.max_disk_mb_per_app} MB disk` : t("Đang cập nhật hạn mức")}</span>
           </p>
           <div className="drawer-actions">
             <button
@@ -905,13 +928,15 @@ function AppDrawer({
 }) {
   const { t } = useI18n();
   const [logs, setLogs] = useState("");
+  const [logsError, setLogsError] = useState("");
   const loadLogs = async () => {
-    const result = await api<{ logs: string }>(
-      `/apps/${app.id}/logs/runtime`,
-      {},
-      token,
-    );
-    setLogs(result.logs);
+    setLogsError("");
+    try {
+      const result = await api<{ logs: string }>(`/apps/${app.id}/logs/runtime`, {}, token);
+      setLogs(result.logs);
+    } catch {
+      setLogsError(t("Không thể tải runtime logs. Vui lòng thử lại."));
+    }
   };
   return (
     <div className="overlay" onMouseDown={onClose}>
@@ -965,6 +990,7 @@ function AppDrawer({
             <p className="muted">{t("Ứng dụng chưa được deploy.")}</p>
           )}
         </section>
+        {logsError && <p className="form-error" role="alert">{logsError}</p>}
         {logs && (
           <section>
             <h3>{t("Runtime logs")}</h3>
@@ -973,28 +999,10 @@ function AppDrawer({
         )}
         <section>
           <h3>{t("Tài nguyên")}</h3>
-          <div className="meters">
-            <label>
-              <span>RAM</span>
-              <b>0 / {app.resources.memory_mb} MB</b>
-              <i>
-                <em style={{ width: "2%" }} />
-              </i>
-            </label>
-            <label>
-              <span>CPU</span>
-              <b>0 / {app.resources.cpu}</b>
-              <i>
-                <em style={{ width: "2%" }} />
-              </i>
-            </label>
-            <label>
-              <span>{t("Disk")}</span>
-              <b>0 / {app.resources.disk_mb} MB</b>
-              <i>
-                <em style={{ width: "2%" }} />
-              </i>
-            </label>
+          <div className="app-resource-limits">
+            <div><span>RAM</span><b>{app.resources.memory_mb} MB</b></div>
+            <div><span>CPU</span><b>{app.resources.cpu}</b></div>
+            <div><span>{t("Disk")}</span><b>{app.resources.disk_mb} MB</b></div>
           </div>
         </section>
       </aside>
